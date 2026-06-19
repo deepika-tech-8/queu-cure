@@ -39,14 +39,18 @@ FAQ assistance
 Department recommendations
 Registration form auto-fill
 Emergency detection
+
 Technologies Used
+
 HTML5
 CSS3
 JavaScript (Vanilla JS)
 Local Storage
 Broadcast Channel API
 Speech Synthesis API
+
 Project Structure
+
 Queue-Cure-26/
 │
 ├── index.html
@@ -54,12 +58,16 @@ Queue-Cure-26/
 ├── app.js
 ├── nurse-bot.js
 └── README.md
+
 How to Run
+
 Download all project files.
 Place them in the same project folder.
 Open index.html in a web browser.
 Start registering patients and managing the queue.
+
 Key Functionalities
+
 Token Management
 Unique token generation
 Registration ID creation
@@ -72,6 +80,7 @@ Mark no-show
 Recall patient
 Reports
 Export daily queue reports as CSV
+
 Future Improvements
 Database integration
 QR code token slips
@@ -79,6 +88,7 @@ SMS notifications
 Multi-hospital support
 AI-based waiting time prediction
 Online appointment booking
+
 Team Project
 
 Queue Cure 26 – Smart Hospital Queue Management System
