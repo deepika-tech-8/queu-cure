@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Queue Cure 26 - Smart Hospital Queue</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav class="topbar">
+    <div class="brand">
+      <span class="brand-mark">QC</span>
+      <span>
+        <strong>Queue Cure 26</strong>
+        <small>Reg ID QC26-1489</small>
+      </span>
+    </div>
+    <div class="tab-bar" role="tablist">
+      <button class="tab-btn active" onclick="switchView('receptionist', event)">Reception Desk</button>
+      <button class="tab-btn" onclick="switchView('patient', event)">Patient Kiosk</button>
+    </div>
+    <div class="nav-right">
+      <button class="icon-btn" onclick="toggleNotifPanel()" title="Activity log">
+        <span>!</span>
+        <span class="notif-badge" id="notif-badge" style="display:none" data-count="0">0</span>
+      </button>
+      <span class="live-pill"><span></span> Live</span>
+    </div>
+  </nav>
+
+  <div class="notif-panel" id="notif-panel">
+    <div class="notif-header">
+      <span>Activity Log</span>
+      <button onclick="clearNotifications()">Clear</button>
+    </div>
+    <div class="notif-list" id="notification-list">
+      <div class="notif-empty">No activity yet.</div>
+    </div>
+  </div>
+
+  <main>
+    <section class="view active" id="view-receptionist">
+      <div class="hero-strip">
+        <div>
+          <p class="eyebrow">Hospital smart queue workflow</p>
+          <h1>Register the patient, capture disease, route to the right doctor.</h1>
+        </div>
+        <div class="hero-status">
+          <span id="traffic-status">Clear</span>
+          <small>Current traffic</small>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="metric"><strong id="stat-total">0</strong><span>Total today</span></div>
+        <div class="metric"><strong id="stat-waiting">0</strong><span>Waiting</span></div>
+        <div class="metric"><strong id="stat-served">0</strong><span>Served</span></div>
+        <div class="metric"><strong id="stat-dept">0</strong><span>Departments</span></div>
+        <div class="metric"><strong id="stat-risk">0</strong><span>Critical alerts</span></div>
+        <div class="metric"><strong id="stat-avg-wait">0m</strong><span>Avg wait</span></div>
+      </div>
+
+      <div class="dashboard-grid">
+        <section class="panel intake-panel">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">Step 1</p>
+              <h2>Patient Intake</h2>
+            </div>
+            <span class="reg-chip">Unique series 1489</span>
+          </div>
+
+          <div class="form-grid">
+            <label>
+              Patient name
+              <input type="text" id="patient-name" placeholder="e.g. Ravi Kumar" maxlength="40">
+            </label>
+            <label>
+              Phone
+              <input type="text" id="patient-phone" placeholder="98XXXXXXXX" maxlength="10">
+            </label>
+            <label>
+              Disease / symptom
+              <select id="patient-disease" onchange="syncDepartmentFromDisease()">
+                <option value="Fever">Fever</option>
+                <option value="Cough or breathing problem">Cough or breathing problem</option>
+                <option value="Chest pain">Chest pain</option>
+                <option value="Skin allergy">Skin allergy</option>
+                <option value="Bone or joint pain">Bone or joint pain</option>
+                <option value="Eye problem">Eye problem</option>
+                <option value="Stomach pain">Stomach pain</option>
+                <option value="Pregnancy care">Pregnancy care</option>
+                <option value="Child care">Child care</option>
+                <option value="General checkup">General checkup</option>
+              </select>
+            </label>
+            <label>
+              Department
+              <select id="patient-department"></select>
+            </label>
+          </div>
+
+          <label class="full-label">
+            Notes for doctor
+            <textarea id="patient-notes" placeholder="Short note: symptoms, days, severity"></textarea>
+          </label>
+
+          <div class="switch-row">
+            <label class="check-label">
+              <input type="checkbox" id="emergency-patient">
+              Emergency priority
+            </label>
+            <button class="btn primary" onclick="addPatient()">Create token</button>
+          </div>
+        </section>
+
+        <section class="panel serving-panel">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">Step 2</p>
+              <h2>Call Patient</h2>
+            </div>
+            <label class="mini-input">Avg min
+              <input type="number" id="avg-time" value="5" min="1" max="60" onchange="saveAvgTime()">
+            </label>
+          </div>
+          <div class="now-box">
+            <span>Now serving</span>
+            <strong id="rec-current-token">---</strong>
+            <small id="rec-current-meta">Doctor room waiting</small>
+          </div>
+          <div class="timer-wrap">
+            <div class="timer-val" id="rec-timer">--:--</div>
+            <div class="timer-bar-wrap"><div class="timer-bar" id="rec-timer-bar"></div></div>
+          </div>
+          <button class="btn call-next-btn" id="call-next-btn" onclick="callNext()">Call next patient</button>
+          <button class="btn ghost full" onclick="completeCurrent()">Complete consultation</button>
+        </section>
+      </div>
+
+      <section class="panel intelligence-panel">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">Queue intelligence</p>
+            <h2>Live risk alerts and doctor load</h2>
+          </div>
+          <div class="panel-actions">
+            <button class="btn ghost" onclick="exportDailyReport()">Export report</button>
+            <button class="btn ghost" onclick="seedDemoQueue()">Demo rush</button>
+          </div>
+        </div>
+        <div class="insight-grid">
+          <div class="insight-card">
+            <span>Next best action</span>
+            <strong id="insight-action">Register a patient</strong>
+            <small id="insight-detail">The desk is ready.</small>
+          </div>
+          <div class="insight-card">
+            <span>Longest wait</span>
+            <strong id="insight-longest">0 min</strong>
+            <small id="insight-longest-detail">No patient waiting.</small>
+          </div>
+        </div>
+        <div class="dept-load" id="dept-load"></div>
+        <div class="risk-list" id="risk-list"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">Step 3</p>
+            <h2>Doctor Queue</h2>
+          </div>
+          <button class="btn ghost" onclick="clearQueue()">Clear all</button>
+        </div>
+        <ul class="queue-list" id="queue-list"></ul>
+      </section>
+    </section>
+
+    <section class="view" id="view-patient">
+      <div class="patient-board">
+        <div class="board-main">
+          <p class="eyebrow">Waiting room display</p>
+          <h1 id="pt-current-token">---</h1>
+          <p id="pt-current-name">Waiting for doctor...</p>
+          <small id="pt-current-room">Please watch the screen for your token.</small>
+        </div>
+        <div class="board-side">
+          <span>Your token</span>
+          <strong id="pt-your-token">---</strong>
+          <div class="progress-wrap"><div class="progress-bar" id="pt-progress-bar"></div></div>
+        </div>
+      </div>
+
+      <section class="panel tracker-panel">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">Token tracker</p>
+            <h2>Check any token status</h2>
+          </div>
+        </div>
+        <div class="tracker-row">
+          <label>
+            Token number
+            <input type="number" id="lookup-token" placeholder="e.g. 3" min="1">
+          </label>
+          <button class="btn primary" onclick="lookupToken()">Track token</button>
+        </div>
+        <div class="lookup-result" id="lookup-result">Enter your token number to see your room, doctor, and wait position.</div>
+      </section>
+
+      <div class="wait-info-grid">
+        <div class="wait-card"><strong id="pt-ahead">0</strong><span>Patients ahead</span></div>
+        <div class="wait-card"><strong id="pt-est-wait">--</strong><span>Estimated wait</span></div>
+        <div class="wait-card"><strong id="pt-timer">--:--</strong><span>Doctor timer</span></div>
+      </div>
+
+      <section class="panel patient-register-card">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">Self registration</p>
+            <h2>Tell your disease, get your doctor route</h2>
+          </div>
+        </div>
+        <div class="form-grid">
+          <label>
+            Your name
+            <input type="text" id="pt-name-input" placeholder="Enter your name" maxlength="40">
+          </label>
+          <label>
+            Disease / symptom
+            <select id="pt-disease-input">
+              <option value="Fever">Fever</option>
+              <option value="Cough or breathing problem">Cough or breathing problem</option>
+              <option value="Chest pain">Chest pain</option>
+              <option value="Skin allergy">Skin allergy</option>
+              <option value="Bone or joint pain">Bone or joint pain</option>
+              <option value="Eye problem">Eye problem</option>
+              <option value="Stomach pain">Stomach pain</option>
+              <option value="Pregnancy care">Pregnancy care</option>
+              <option value="Child care">Child care</option>
+              <option value="General checkup">General checkup</option>
+            </select>
+          </label>
+        </div>
+        <button class="btn primary full" onclick="patientSelfRegister()">Join queue</button>
+      </section>
+    </section>
+  </main>
+
+  <div class="toast-wrap" id="toast-wrap"></div>
+
+  <div class="modal-overlay" id="slip-modal" onclick="closeSlipModal(event)">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span>Token Slip Preview</span>
+        <button onclick="closeSlipModal()">x</button>
+      </div>
+      <div class="slip-preview" id="slip-preview"></div>
+      <div class="modal-footer">
+        <button class="btn ghost" onclick="closeSlipModal()">Cancel</button>
+        <button class="btn primary" onclick="printSlip()">Print slip</button>
+      </div>
+      <div class="slip-printable" id="slip-printable"></div>
+    </div>
+  </div>
+
+  <!-- ════════ VIRTUAL NURSE CHATBOT ════════ -->
+  <button class="nurse-fab" id="nurse-fab" onclick="toggleNurseChat()" title="Chat with the Virtual Nurse">
+    <span class="nurse-fab-icon">⚕</span>
+    <span class="nurse-fab-badge" id="nurse-fab-badge" style="display:none">1</span>
+  </button>
+
+  <div class="nurse-chat" id="nurse-chat">
+    <div class="nurse-chat-header">
+      <div class="nurse-chat-id">
+        <span class="nurse-avatar">⚕</span>
+        <span>
+          <strong>Virtual Nurse</strong>
+          <small id="nurse-status">Online · here to help</small>
+        </span>
+      </div>
+      <button class="nurse-close" onclick="toggleNurseChat()">x</button>
+    </div>
+
+    <div class="nurse-chat-body" id="nurse-chat-body"></div>
+
+    <div class="nurse-quick-replies" id="nurse-quick-replies"></div>
+
+    <form class="nurse-chat-input" id="nurse-chat-form" onsubmit="handleNurseSubmit(event)">
+      <input type="text" id="nurse-input" placeholder="Type your symptom or question…" autocomplete="off" maxlength="120">
+      <button type="submit" class="nurse-send">Send</button>
+    </form>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script src="js/nurse-bot.js"></script>
+</body>
+</html>
